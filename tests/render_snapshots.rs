@@ -62,7 +62,8 @@ macro_rules! assert_frame_snapshot {
     ($frame:expr) => {
         insta::with_settings!({filters => vec![
             (r"\b[0-9a-f]{7,40}\b", "[hash]"),
-            (r"version \d+\.\d+\.\d+", "version [version]"),
+            // Swallow trailing padding so the snapshot doesn't depend on the version's length.
+            (r"version \d+\.\d+\.\d+ *", "version [version] "),
         ]}, {
             insta::assert_snapshot!($frame);
         })
