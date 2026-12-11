@@ -360,3 +360,50 @@ fn test_visual_unstage_three_staged_files_only_unstages_selected() {
         .any(|l| matches!(&l.content, LineContent::StagedFile(fc) if fc.path == "file_c.txt"));
     assert!(has_staged_c, "file_c.txt should still be in staged changes");
 }
+
+/// Regression: visually selecting several staged *new* files in nested
+/// directories and unstaging them turns them back into untracked
+/// directories. Refreshing afterwards must not panic.
+#[test]
+fn test_visual_unstage_new_files_in_nested_directories() {
+    let files = [
+        "app/src/alpha/nested/dir/file_a.txt",
+        "app/src/beta/nested/dir/file_b.txt",
+        "app/src/gamma/nested/dir/file_c.txt",
+        "app/src/delta/nested/dir/file_d.txt",
+    ];
+
+    let test_repo = TestRepo::new();
+    for file in files {
+        let path = test_repo.repo_path().join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "content\n").unwrap();
+    }
+    test_repo.stage_files(&files);
+
+    let mut model = create_model_from_test_repo(&test_repo);
+
+    let positions: Vec<usize> = files
+        .iter()
+        .map(|f| find_staged_file_line(&model, f).expect("file should be staged"))
+        .collect();
+    let start = *positions.iter().min().unwrap();
+    let end = *positions.iter().max().unwrap();
+
+    model.ui_model.cursor_position = start;
+    update(&mut model, Message::EnterVisualMode);
+    model.ui_model.cursor_position = end;
+
+    let follow_up = update(&mut model, Message::UnstageSelected);
+    assert_eq!(follow_up, Some(Message::Refresh));
+    update(&mut model, Message::Refresh);
+
+    assert!(
+        !model
+            .ui_model
+            .lines
+            .iter()
+            .any(|l| matches!(&l.content, LineContent::StagedFile(_))),
+        "no files should remain staged"
+    );
+}

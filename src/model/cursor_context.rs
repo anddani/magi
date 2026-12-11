@@ -134,6 +134,9 @@ fn find_next_or_prev_item<F>(
 where
     F: Fn(&Line) -> Option<String>,
 {
+    // The buffer may have shrunk since the context was captured
+    let original_index = original_index.min(lines.len());
+
     // Try to find the same item (by path)
     if let Some(pos) = lines.iter().position(|line| {
         if let Some(path) = is_match(line) {
@@ -189,6 +192,7 @@ where
 /// Finds the previous section header before the given position.
 /// Returns None if no section is found before.
 fn find_prev_section(lines: &[Line], from_index: usize) -> Option<usize> {
+    let from_index = from_index.min(lines.len());
     // Search backward from the original position
     for i in (0..from_index).rev() {
         if matches!(
@@ -204,6 +208,7 @@ fn find_prev_section(lines: &[Line], from_index: usize) -> Option<usize> {
 /// Finds the next section header after the given position.
 /// If no section is found after, searches before the position.
 fn find_next_section(lines: &[Line], from_index: usize) -> usize {
+    let from_index = from_index.min(lines.len());
     // First, search forward from the original position
     for (i, line) in lines.iter().enumerate().skip(from_index) {
         if matches!(
@@ -431,5 +436,24 @@ mod tests {
         let new_pos = context.find_best_position(&lines);
         // Should move to file_a.txt (previous file) since there's no next file
         assert_eq!(new_pos, 1);
+    }
+
+    #[test]
+    fn test_original_index_beyond_shrunk_buffer_does_not_panic() {
+        // Unstaging several new files collapses them into a single untracked
+        // directory, so the buffer can end up shorter than the old cursor index.
+        let lines = vec![
+            create_section_header(SectionType::UntrackedFiles),
+            create_section_header(SectionType::UnstagedChanges),
+            create_unstaged_file("file_a.txt"),
+        ];
+
+        let context = CursorContext::StagedFile {
+            path: "gone.txt".to_string(),
+            line_index: 11,
+        };
+
+        let new_pos = context.find_best_position(&lines);
+        assert!(new_pos < lines.len());
     }
 }
