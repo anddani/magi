@@ -22,6 +22,16 @@ use super::TagInfo;
 pub fn get_lines(repository: &Repository) -> MagiResult<Vec<Line>> {
     let mut lines = Vec::new();
 
+    // Like magit, replace the headers with a placeholder when HEAD does not
+    // resolve to a commit yet (e.g. a freshly initialized repository)
+    if repository.head().and_then(|h| h.peel_to_commit()).is_err() {
+        lines.push(Line {
+            content: LineContent::NoCommits,
+            section: Some(SectionType::Info),
+        });
+        return Ok(lines);
+    }
+
     // Get the head reference
     let head_ref = get_head_ref(repository)?;
     lines.push(Line {

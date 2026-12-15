@@ -26,22 +26,16 @@ impl TestRepo {
         Self::new_with_object_format(ObjectFormat::Sha256)
     }
 
+    /// Create a test repository without any commits, i.e. HEAD points to
+    /// the unborn `main` branch.
+    pub fn new_empty() -> Self {
+        Self::init(ObjectFormat::Sha1)
+    }
+
     fn new_with_object_format(object_format: ObjectFormat) -> Self {
-        let local_dir = tempfile::tempdir().unwrap();
-        let local_repo_path = local_dir.path();
-
-        // Initialize a new Git repository
-        let mut init_opts = RepositoryInitOptions::new();
-        init_opts.object_format(object_format);
-        let local_repo = Repository::init_opts(local_repo_path, &init_opts).unwrap();
-
-        // Configure git user identity for shell commands (needed for git commit via Command)
-        let mut config = local_repo.config().unwrap();
-        config.set_str("user.name", "Test User").unwrap();
-        config.set_str("user.email", "test@example.com").unwrap();
-
-        // Set the default branch to main (libgit2 defaults to master)
-        local_repo.set_head("refs/heads/main").unwrap();
+        let test_repo = Self::init(object_format);
+        let local_repo = &test_repo.repo;
+        let local_repo_path = test_repo.repo_path();
 
         // Create a test file and commit it
         let file_path = local_repo_path.join("initial_file.txt");
@@ -66,6 +60,26 @@ impl TestRepo {
                 &[],
             )
             .expect("Failed to commit to local repo");
+
+        test_repo
+    }
+
+    fn init(object_format: ObjectFormat) -> Self {
+        let local_dir = tempfile::tempdir().unwrap();
+        let local_repo_path = local_dir.path();
+
+        // Initialize a new Git repository
+        let mut init_opts = RepositoryInitOptions::new();
+        init_opts.object_format(object_format);
+        let local_repo = Repository::init_opts(local_repo_path, &init_opts).unwrap();
+
+        // Configure git user identity for shell commands (needed for git commit via Command)
+        let mut config = local_repo.config().unwrap();
+        config.set_str("user.name", "Test User").unwrap();
+        config.set_str("user.email", "test@example.com").unwrap();
+
+        // Set the default branch to main (libgit2 defaults to master)
+        local_repo.set_head("refs/heads/main").unwrap();
 
         Self {
             repo: local_repo,

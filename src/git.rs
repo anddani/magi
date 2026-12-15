@@ -80,11 +80,12 @@ impl GitInfo {
     }
 
     pub fn has_staged_changes(&self) -> MagiResult<bool> {
-        let head = self.repository.head()?.peel_to_tree()?;
+        // An unborn branch has no HEAD tree; diff against the empty tree
+        let head = self.repository.head().and_then(|h| h.peel_to_tree()).ok();
         let mut diff_options = DiffOptions::new();
         let diff =
             self.repository
-                .diff_tree_to_index(Some(&head), None, Some(&mut diff_options))?;
+                .diff_tree_to_index(head.as_ref(), None, Some(&mut diff_options))?;
         Ok(diff.deltas().count() > 0)
     }
 
@@ -144,10 +145,20 @@ impl GitInfo {
     }
 
     pub fn current_branch(&self) -> Option<String> {
-        self.repository
-            .head()
-            .ok()
-            .and_then(|head| head.shorthand().ok().map(String::from))
+        match self.repository.head() {
+            Ok(head) => head.shorthand().ok().map(String::from),
+            // On an unborn branch HEAD can't be resolved, but it still names
+            // the branch symbolically (like `git symbolic-ref --short HEAD`)
+            Err(_) => self
+                .repository
+                .find_reference("HEAD")
+                .ok()?
+                .symbolic_target()
+                .ok()
+                .flatten()?
+                .strip_prefix("refs/heads/")
+                .map(String::from),
+        }
     }
 }
 
@@ -259,6 +270,7 @@ impl GitRef {
 mod tests {
     use super::GitInfo;
     use crate::git::test_repo::TestRepo;
+    use crate::model::LineContent;
     use std::fs;
 
     #[test]
@@ -313,5 +325,33 @@ mod tests {
             git_info.repository.object_format(),
             git2::ObjectFormat::Sha256
         );
+        // A freshly initialized repository has no commits yet
+        assert!(git_info.get_lines().is_ok());
+    }
+
+    #[test]
+    fn get_lines_on_unborn_branch_shows_no_commits_placeholder() {
+        let test_repo = TestRepo::new_empty();
+        test_repo
+            .create_file("staged.txt")
+            .stage_files(&["staged.txt"])
+            .create_file("untracked.txt");
+
+        let git_info = GitInfo::new_from_path(test_repo.repo_path()).unwrap();
+        let lines = git_info.get_lines().unwrap();
+
+        assert!(matches!(lines[0].content, LineContent::NoCommits));
+        assert!(
+            lines.iter().any(
+                |l| matches!(&l.content, LineContent::StagedFile(fc) if fc.path == "staged.txt")
+            )
+        );
+        assert!(
+            lines.iter().any(
+                |l| matches!(&l.content, LineContent::UntrackedFile(p) if p == "untracked.txt")
+            )
+        );
+        assert!(git_info.has_staged_changes().unwrap());
+        assert_eq!(git_info.current_branch().as_deref(), Some("main"));
     }
 }

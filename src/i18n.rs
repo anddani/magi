@@ -24,6 +24,7 @@ pub struct Strings {
     pub section_untracked_files: &'static str,
     pub section_unstaged_changes: &'static str,
     pub section_staged_changes: &'static str,
+    pub no_commits_yet: &'static str,
     pub section_recent_commits: &'static str,
     pub section_stashes: &'static str,
     /// Used for both the "Rebasing" git section header and the in-progress popup title.
@@ -631,6 +632,7 @@ static ENGLISH: Strings = Strings {
     section_untracked_files: "Untracked files",
     section_unstaged_changes: "Unstaged changes",
     section_staged_changes: "Staged changes",
+    no_commits_yet: "In the beginning there was darkness",
     section_recent_commits: "Recent commits",
     section_stashes: "Stashes",
     section_rebasing: "Rebasing",
@@ -1162,6 +1164,7 @@ static SWEDISH: Strings = Strings {
     section_untracked_files: "Ospårade filer",
     section_unstaged_changes: "Ej klarmarkerade ändringar",
     section_staged_changes: "Klarmarkerade ändringar",
+    no_commits_yet: "I begynnelsen var mörkret",
     section_recent_commits: "Senaste förbindelser",
     section_stashes: "Gömda ändringar",
     section_rebasing: "Ympar",

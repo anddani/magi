@@ -140,6 +140,7 @@ pub fn view(model: &Model, frame: &mut Frame) {
 
         let mut line_texts: Vec<TextLine> = match &line.content {
             crate::model::LineContent::EmptyLine => vec![TextLine::from("")],
+            crate::model::LineContent::NoCommits => vec![TextLine::from(i18n::t().no_commits_yet)],
             crate::model::LineContent::HeadRef(git_ref) => {
                 head_ref::get_lines(git_ref, is_section_collapsed, theme)
             }
