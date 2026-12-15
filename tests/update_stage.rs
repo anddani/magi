@@ -6,7 +6,8 @@ use magi::msg::update::update;
 mod utils;
 
 use crate::utils::{
-    create_model_from_test_repo, find_unstaged_file_line, find_untracked_file_line,
+    create_model_from_test_repo, find_staged_file_line, find_unstaged_file_line,
+    find_untracked_file_line,
 };
 
 #[test]
@@ -289,4 +290,29 @@ fn test_visual_stage_three_unstaged_files_only_stages_selected() {
         has_unstaged_c,
         "file_c.txt should still be in unstaged changes"
     );
+}
+
+#[test]
+fn test_stage_and_unstage_file_in_repo_without_commits() {
+    let test_repo = TestRepo::new_empty();
+    test_repo.create_file("new.txt");
+
+    let mut model = create_model_from_test_repo(&test_repo);
+
+    model.ui_model.cursor_position =
+        find_untracked_file_line(&model, "new.txt").expect("new.txt should be untracked");
+    let follow_up = update(&mut model, Message::StageSelected);
+    assert_eq!(follow_up, Some(Message::Refresh));
+    update(&mut model, Message::Refresh);
+
+    let staged_pos = find_staged_file_line(&model, "new.txt").expect("new.txt should be staged");
+    assert!(find_untracked_file_line(&model, "new.txt").is_none());
+
+    model.ui_model.cursor_position = staged_pos;
+    let follow_up = update(&mut model, Message::UnstageSelected);
+    assert_eq!(follow_up, Some(Message::Refresh));
+    update(&mut model, Message::Refresh);
+
+    assert!(find_staged_file_line(&model, "new.txt").is_none());
+    assert!(find_untracked_file_line(&model, "new.txt").is_some());
 }

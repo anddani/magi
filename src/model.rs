@@ -289,6 +289,9 @@ impl UiModel {
 #[derive(Debug, Clone)]
 pub enum LineContent {
     EmptyLine,
+    /// Shown in place of the info header when HEAD does not point to a
+    /// commit yet (fresh repository / unborn branch)
+    NoCommits,
     HeadRef(GitRef),
     MergeRef(GitRef),
     PushRef(GitRef),

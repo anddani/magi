@@ -7,6 +7,7 @@ use crate::{
 fn line_searchable_text(line: &Line) -> String {
     match &line.content {
         LineContent::EmptyLine => String::new(),
+        LineContent::NoCommits => crate::i18n::t().no_commits_yet.to_string(),
         LineContent::HeadRef(r) | LineContent::MergeRef(r) | LineContent::PushRef(r) => {
             format!("{} {} {}", r.name, r.commit_hash, r.commit_summary)
         }

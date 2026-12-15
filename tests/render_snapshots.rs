@@ -103,6 +103,18 @@ fn snapshot_status_view_sha256_repo() {
 }
 
 #[test]
+fn snapshot_status_view_empty_repo() {
+    let test_repo = TestRepo::new_empty();
+    test_repo
+        .create_file("staged.txt")
+        .stage_files(&["staged.txt"])
+        .create_file("untracked.txt");
+
+    let model = create_snapshot_model(&test_repo);
+    assert_frame_snapshot!(render_to_string(&model, 80, 24));
+}
+
+#[test]
 fn snapshot_status_view_with_unmerged_into() {
     let test_repo = TestRepo::new();
 
