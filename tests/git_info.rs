@@ -17,6 +17,19 @@ fn test_get_head_ref_attached() -> Result<(), git2::Error> {
 }
 
 #[test]
+fn test_get_head_ref_sha256() -> Result<(), git2::Error> {
+    let test_repo = TestRepo::new_sha256();
+    let repo = &test_repo.repo;
+    let head_ref = get_head_ref(repo)?;
+    assert_eq!(head_ref.name, "main");
+    assert_eq!(head_ref.commit_hash.len(), 7);
+    assert_eq!(head_ref.commit_summary, "Initial commit");
+    assert_eq!(test_repo.head_hash().len(), 64);
+
+    Ok(())
+}
+
+#[test]
 fn test_get_head_ref_detached() -> Result<(), git2::Error> {
     let test_repo = TestRepo::new();
     test_repo.detach_head();

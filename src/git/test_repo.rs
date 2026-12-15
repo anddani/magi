@@ -1,4 +1,4 @@
-use git2::{Repository, Signature};
+use git2::{ObjectFormat, Repository, RepositoryInitOptions, Signature};
 use std::{fs, path::Path};
 use tempfile::TempDir;
 
@@ -17,11 +17,23 @@ impl Default for TestRepo {
 
 impl TestRepo {
     pub fn new() -> Self {
+        Self::new_with_object_format(ObjectFormat::Sha1)
+    }
+
+    /// Create a test repository that uses SHA-256 object IDs
+    /// (`git init --object-format=sha256`).
+    pub fn new_sha256() -> Self {
+        Self::new_with_object_format(ObjectFormat::Sha256)
+    }
+
+    fn new_with_object_format(object_format: ObjectFormat) -> Self {
         let local_dir = tempfile::tempdir().unwrap();
         let local_repo_path = local_dir.path();
 
         // Initialize a new Git repository
-        let local_repo = Repository::init(local_repo_path).unwrap();
+        let mut init_opts = RepositoryInitOptions::new();
+        init_opts.object_format(object_format);
+        let local_repo = Repository::init_opts(local_repo_path, &init_opts).unwrap();
 
         // Configure git user identity for shell commands (needed for git commit via Command)
         let mut config = local_repo.config().unwrap();

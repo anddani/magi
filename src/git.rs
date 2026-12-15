@@ -279,4 +279,39 @@ mod tests {
             test_repo.repo_path().canonicalize().unwrap()
         );
     }
+
+    #[test]
+    fn new_from_path_opens_sha256_repo() {
+        let test_repo = TestRepo::new_sha256();
+        test_repo
+            .commit_file("committed.txt", "content", "Add committed file")
+            .write_file_content("committed.txt", "modified content")
+            .create_file("untracked.txt");
+
+        let git_info = GitInfo::new_from_path(test_repo.repo_path()).unwrap();
+
+        assert_eq!(
+            git_info.repository.object_format(),
+            git2::ObjectFormat::Sha256
+        );
+        assert!(git_info.get_lines().is_ok());
+    }
+
+    #[test]
+    fn new_from_path_opens_sha256_repo_created_by_git_cli() {
+        let dir = tempfile::tempdir().unwrap();
+        let output = std::process::Command::new("git")
+            .args(["init", "--quiet", "--object-format=sha256"])
+            .arg(dir.path())
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+
+        let git_info = GitInfo::new_from_path(dir.path()).unwrap();
+
+        assert_eq!(
+            git_info.repository.object_format(),
+            git2::ObjectFormat::Sha256
+        );
+    }
 }

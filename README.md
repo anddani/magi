@@ -22,6 +22,7 @@ Magi is inspired by [Magit](https://magit.vc/), the legendary Emacs Git interfac
 - **Vi(m) bindings first class citizen**
 - **No Emacs Required**
 - **Open PR with a press of a button**
+- **SHA-256 repository support** (`git init --object-format=sha256`)
 
 <img alt="Welcome to VHS" src="assets/showcase.gif" />
 
