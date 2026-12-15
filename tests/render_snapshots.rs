@@ -88,6 +88,21 @@ fn snapshot_status_view_with_all_sections() {
 }
 
 #[test]
+fn snapshot_status_view_sha256_repo() {
+    let test_repo = TestRepo::new_sha256();
+    test_repo
+        .commit_file("committed.txt", "content", "Add committed file")
+        .write_file_content("committed.txt", "modified content")
+        .commit_file("staged.txt", "staged", "Add staged file")
+        .write_file_content("staged.txt", "staged modified")
+        .stage_files(&["staged.txt"])
+        .create_file("untracked.txt");
+
+    let model = create_snapshot_model(&test_repo);
+    assert_frame_snapshot!(render_to_string(&model, 80, 24));
+}
+
+#[test]
 fn snapshot_status_view_with_unmerged_into() {
     let test_repo = TestRepo::new();
 
