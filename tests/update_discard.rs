@@ -701,3 +701,28 @@ fn test_confirm_discard_missing_file_shows_error_popup() {
         "Visual anchor should be cleared even on error"
     );
 }
+
+#[test]
+fn test_confirm_discard_untracked_directory_removes_it() {
+    let test_repo = TestRepo::new();
+    let dir = test_repo.repo_path().join("new_dir");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("a.txt"), "a").unwrap();
+
+    let mut model = create_model_from_test_repo(&test_repo);
+    model.ui_model.cursor_position = find_untracked_file_line(&model, "new_dir/")
+        .expect("new_dir/ should be in untracked files");
+
+    update(&mut model, Message::DiscardSelected);
+    let on_confirm = expect_confirm_popup(&model).on_confirm.clone();
+    let ConfirmAction::DiscardChanges(target) = on_confirm else {
+        panic!("Expected DiscardChanges confirm action");
+    };
+    let follow_up = update(&mut model, Message::ConfirmDiscard(target));
+    assert_eq!(follow_up, Some(Message::Refresh));
+    assert_no_popup(&model);
+    update(&mut model, Message::Refresh);
+
+    assert!(!dir.exists(), "Untracked directory should be deleted");
+    assert!(find_untracked_file_line(&model, "new_dir/").is_none());
+}

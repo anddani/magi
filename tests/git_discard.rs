@@ -405,3 +405,62 @@ fn test_discard_untracked_files_empty_list_is_noop() {
         "File should remain when discarding empty list"
     );
 }
+
+#[test]
+fn test_discard_untracked_files_removes_untracked_directory() {
+    let test_repo = TestRepo::new();
+    let dir = test_repo.repo_path().join("new_dir");
+    std::fs::create_dir_all(dir.join("nested")).unwrap();
+    std::fs::write(dir.join("a.txt"), "a").unwrap();
+    std::fs::write(dir.join("nested").join("b.txt"), "b").unwrap();
+
+    discard_untracked_files(test_repo.repo_path(), &["new_dir/"]).unwrap();
+
+    assert!(!dir.exists(), "Untracked directory should be deleted");
+}
+
+#[test]
+fn test_discard_untracked_files_removes_nested_git_repository() {
+    let test_repo = TestRepo::new();
+    let nested = test_repo.repo_path().join("nested");
+    git2::Repository::init(&nested).unwrap();
+    std::fs::write(nested.join("file.txt"), "content").unwrap();
+
+    discard_untracked_files(test_repo.repo_path(), &["nested/"]).unwrap();
+
+    assert!(!nested.exists(), "Nested repository should be deleted");
+}
+
+#[test]
+fn test_discard_untracked_files_removes_directory_containing_ignored_files() {
+    let test_repo = TestRepo::new();
+    test_repo.commit_file(".gitignore", "*.log\n", "Ignore logs");
+    let dir = test_repo.repo_path().join("new_dir");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("kept.txt"), "a").unwrap();
+    std::fs::write(dir.join("debug.log"), "ignored").unwrap();
+
+    discard_untracked_files(test_repo.repo_path(), &["new_dir/"]).unwrap();
+
+    assert!(
+        !dir.exists(),
+        "Directory and its ignored files should be deleted"
+    );
+}
+
+#[test]
+fn test_discard_untracked_file_leaves_ignored_and_other_untracked_files() {
+    let test_repo = TestRepo::new();
+    test_repo
+        .commit_file(".gitignore", "*.log\n", "Ignore logs")
+        .create_file("discard.txt")
+        .create_file("keep.txt")
+        .create_file("debug.log");
+
+    discard_untracked_files(test_repo.repo_path(), &["discard.txt"]).unwrap();
+
+    let repo_path = test_repo.repo_path();
+    assert!(!repo_path.join("discard.txt").exists());
+    assert!(repo_path.join("keep.txt").exists());
+    assert!(repo_path.join("debug.log").exists());
+}

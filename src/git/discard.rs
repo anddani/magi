@@ -6,13 +6,18 @@ use super::git_cmd;
 use super::stage::{extract_hunk_from_diff, get_file_diff, parse_hunk_header_starts};
 use crate::errors::{MagiError, MagiResult};
 
-/// Discards untracked files by running `git clean -f -- <files>`.
-/// If `files` is empty, this is a no-op.
+/// Discards untracked files and directories by running
+/// `git clean -ffdx -- <files>`.
+///
+/// Like magit, an untracked directory is deleted recursively: the doubled
+/// `-f` also removes nested git repositories and `-x` the ignored files
+/// inside it (plain `git clean -f` silently skips both, leaving the
+/// directory behind). If `files` is empty, this is a no-op.
 pub fn discard_untracked_files<P: AsRef<Path>>(repo_path: P, files: &[&str]) -> MagiResult<()> {
     if files.is_empty() {
         return Ok(());
     }
-    let output = git_cmd(&repo_path, &["clean", "-f", "--"])
+    let output = git_cmd(&repo_path, &["clean", "-ffdx", "--"])
         .args(files)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -20,10 +25,7 @@ pub fn discard_untracked_files<P: AsRef<Path>>(repo_path: P, files: &[&str]) -> 
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(MagiError::Generic(format!(
-            "git clean -f failed: {}",
-            stderr
-        )));
+        return Err(MagiError::Generic(format!("git clean failed: {}", stderr)));
     }
     Ok(())
 }
